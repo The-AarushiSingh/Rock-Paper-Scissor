@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rock · Paper · Scissors</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0b1020;
+      --card: #121833;
+      --card-2:#0f1530;
+      --text:#e8ebff;
+      --muted:#a6b0d8;
+      --accent:#6c8bff;
+      --win:#2dd4bf;
+      --lose:#f87171;
+      --draw:#fbbf24;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--text);
+      background: radial-gradient(1200px 800px at 20% -10%, #1a2250, transparent),
+                  radial-gradient(900px 600px at 110% 20%, #11193f, transparent),
+                  var(--bg);
+      display:grid; place-items:center; padding:20px;
+    }
+    .app{
+      width:min(900px, 100%);
+      background:linear-gradient(180deg, var(--card), var(--card-2));
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.06);
+    }
+    header{
+      padding:22px 22px 12px; text-align:center; position:relative;
+    }
+    header h1{margin:0; font-size:clamp(20px, 3.6vw, 32px); font-weight:800; letter-spacing:.4px}
+    header p{margin:6px 0 0; color:var(--muted); font-size:14px}
+
+    .grid{display:grid; gap:16px; padding:18px;}
+    @media (min-width:760px){
+      .grid{grid-template-columns: 1.2fr .8fr; align-items:stretch}
+    }
+
+    .panel{background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:16px}
+
+    .score{
+      display:grid; grid-template-columns: repeat(3,1fr); gap:10px; text-align:center;
+    }
+    .score .card{
+      background:rgba(255,255,255,.04); border-radius:14px; padding:14px 10px; border:1px solid rgba(255,255,255,.06)
+    }
+    .score .num{font-size:28px; font-weight:800; margin-top:4px}
+    .score small{color:var(--muted)}
+
+    .controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+    .btn{
+      flex:1 1 110px;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.12);
+      padding:12px 14px; border-radius:14px; color:var(--text); font-weight:600; cursor:pointer;
+      transition:.2s transform, .2s filter;
+      user-select:none;
+    }
+    .btn:hover{transform:translateY(-2px)}
+    .btn:active{transform:translateY(0)}
+
+    .choices{display:flex; gap:12px; margin-top:8px}
+    .choice{
+      flex:1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; border-radius:16px;
+      cursor:pointer; transition:.2s transform, .2s box-shadow, .2s border-color;
+    }
+    .choice:hover{transform:translateY(-3px); box-shadow:0 8px 18px rgba(0,0,0,.25)}
+    .choice[data-key]{position:relative}
+    .choice[data-key]::after{
+      content: attr(data-key);
+      position:absolute; top:8px; right:10px; font-size:11px; color:var(--muted); opacity:.8
+    }
+    .emoji{font-size:40px; line-height:1}
+    .label{margin-top:8px; font-weight:600}
+
+    .round{
+      display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; align-items:center
+    }
+    .vs{ text-align:center; font-weight:800; font-size:14px; color:var(--muted)}
+    .bubble{
+      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:12px;
+      display:flex; align-items:center; gap:10px; min-height:64px
+    }
+    .bubble .big{font-size:28px}
+
+    .result{
+      margin-top:10px; text-align:center; font-weight:800; letter-spacing:.3px;
+      padding:12px; border-radius:12px;
+    }
+    .result.win{background:rgba(45,212,191,.12); border:1px solid rgba(45,212,191,.35); color:var(--win)}
+    .result.lose{background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.35); color:var(--lose)}
+    .result.draw{background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.35); color:var(--draw)}
+
+    .settings{
+      display:grid; gap:10px; margin-top:8px
+    }
+    .settings label{font-size:13px; color:var(--muted)}
+    select, input[type="checkbox"]{
+      background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color:var(--text);
+      padding:10px 12px; border-radius:10px; width:100%; font:inherit
+    }
+    .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+
+    footer{padding:6px 16px 18px; text-align:center; color:var(--muted); font-size:12px}
+    a{color:var(--accent); text-decoration:none}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Rock Paper Scissors Game">
+    <header>
+      <h1>Rock · Paper · Scissors</h1>
+      <p>Click a choice or press <strong>R</strong>, <strong>P</strong>, <strong>S</strong>. First to reach the target wins the match.</p>
+    </header>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="play">
+        <h2 id="play" style="margin:0 0 6px 0; font-size:16px">Play</h2>
+        <div class="choices" role="group" aria-label="Your choice">
+          <button class="choice" data-pick="rock" data-key="R" aria-label="Rock">
+            <div class="emoji">✊</div>
+            <div class="label">Rock</div>
+          </button>
+          <button class="choice" data-pick="paper" data-key="P" aria-label="Paper">
+            <div class="emoji">✋</div>
+            <div class="label">Paper</div>
+          </button>
+          <button class="choice" data-pick="scissors" data-key="S" aria-label="Scissors">
+            <div class="emoji">✌️</div>
+            <div class="label">Scissors</div>
+          </button>
+        </div>
+
+        <div class="round">
+          <div class="bubble" id="youBubble" aria-live="polite">
+            <span>🧑 You:</span> <span class="big" id="youPick">–</span>
+          </div>
+          <div class="bubble" id="cpuBubble" aria-live="polite">
+            <span>🤖 CPU:</span> <span class="big" id="cpuPick">–</span>
+          </div>
+        </div>
+
+        <div id="result" class="result draw" aria-live="polite">Make a move!</div>
+
+        <div class="controls">
+          <button class="btn" id="resetRound">↻ Reset Round</button>
+          <button class="btn" id="resetMatch">🗑 Reset Match</button>
+        </div>
+      </section>
+
+      <aside class="panel" aria-labelledby="stats">
+        <h2 id="stats" style="margin:0 0 6px 0; font-size:16px">Scoreboard</h2>
+        <div class="score">
+          <div class="card">
+            <small>Player</small>
+            <div class="num" id="scoreYou">0</div>
+          </div>
+          <div class="card">
+            <small>CPU</small>
+            <div class="num" id="scoreCpu">0</div>
+          </div>
+          <div class="card">
+            <small>Target</small>
+            <div class="num" id="scoreTarget">5</div>
+          </div>
+        </div>
+
+        <div class="settings">
+          <div class="row">
+            <label for="target">Match target (first to):</label>
+            <select id="target">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="7">7</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="persist">Remember my score (local)</label>
+            <input type="checkbox" id="persist" />
+          </div>
+        </div>
+
+        <div class="controls" style="margin-top:12px">
+          <button class="btn" id="resetAll">🧹 Clear Saved Scores</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Built with HTML, CSS & JavaScript. Tip: try the keyboard shortcuts (R/P/S).
+    </footer>
+  </div>
+
+  <script>
+    (function(){
+      const choices = ["rock","paper","scissors"];
+      const emojiMap = {rock:"✊", paper:"✋", scissors:"✌️"};
+
+      const els = {
+        youPick: document.getElementById('youPick'),
+        cpuPick: document.getElementById('cpuPick'),
+        res: document.getElementById('result'),
+        scoreYou: document.getElementById('scoreYou'),
+        scoreCpu: document.getElementById('scoreCpu'),
+        scoreTarget: document.getElementById('scoreTarget'),
+        targetSel: document.getElementById('target'),
+        persist: document.getElementById('persist'),
+        resetRound: document.getElementById('resetRound'),
+        resetMatch: document.getElementById('resetMatch'),
+        resetAll: document.getElementById('resetAll')
+      };
+
+      const state = {
+        you: 0, cpu: 0, target: parseInt(els.targetSel.value,10) || 5,
+        persist: false
+      };
+
+      function save(){
+        if(!state.persist) return;
+        localStorage.setItem('rps-state', JSON.stringify({you:state.you, cpu:state.cpu, target:state.target}));
+      }
+      function load(){
+        try{
+          const s = JSON.parse(localStorage.getItem('rps-state'));
+          if(s && Number.isInteger(s.you) && Number.isInteger(s.cpu) && Number.isInteger(s.target)){
+            state.you = s.you; state.cpu = s.cpu; state.target = s.target;
+            els.targetSel.value = String(state.target);
+            renderScores();
+          }
+        }catch(e){}
+      }
+
+      function renderScores(){
+        els.scoreYou.textContent = state.you;
+        els.scoreCpu.textContent = state.cpu;
+        els.scoreTarget.textContent = state.target;
+      }
+
+      function pickCpu(){
+        return choices[Math.floor(Math.random()*choices.length)];
+      }
+
+      function decide(a,b){
+        if(a===b) return 'draw';
+        if(
+          (a==='rock' && b==='scissors') ||
+          (a==='paper' && b==='rock') ||
+          (a==='scissors' && b==='paper')
+        ) return 'win';
+        return 'lose';
+      }
+
+      function setResult(type, text){
+        els.res.className = 'result ' + type;
+        els.res.textContent = text;
+      }
+
+      function animatePick(el){
+        el.style.transform = 'scale(1.06)';
+        setTimeout(()=>{ el.style.transform='scale(1)'; }, 140);
+      }
+
+      function play(you){
+        // If match is already over, force a resetRound first
+        if(state.you >= state.target || state.cpu >= state.target){
+          setResult('draw', 'Match over. Reset round to play again.');
+          return;
+        }
+        const cpu = pickCpu();
+        els.youPick.textContent = emojiMap[you];
+        els.cpuPick.textContent = emojiMap[cpu];
+        animatePick(els.youPick.parentElement);
+        animatePick(els.cpuPick.parentElement);
+
+        const out = decide(you,cpu);
+        if(out==='win'){ state.you++; setResult('win', 'You win this round!'); }
+        else if(out==='lose'){ state.cpu++; setResult('lose', 'CPU wins this round.'); }
+        else { setResult('draw', "It's a draw."); }
+        renderScores(); save();
+
+        if(state.you>=state.target){ setResult('win', '🏆 You won the match!'); }
+        else if(state.cpu>=state.target){ setResult('lose', '💀 CPU won the match.'); }
+      }
+
+      document.querySelectorAll('.choice').forEach(btn=>{
+        btn.addEventListener('click', ()=> play(btn.dataset.pick));
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e)=>{
+        const key = e.key.toLowerCase();
+        if(key==='r') play('rock');
+        if(key==='p') play('paper');
+        if(key==='s') play('scissors');
+      });
+
+      // Controls
+      els.resetRound.addEventListener('click', ()=>{
+        els.youPick.textContent='–'; els.cpuPick.textContent='–';
+        setResult('draw','Make a move!');
+      });
+      els.resetMatch.addEventListener('click', ()=>{
+        state.you=0; state.cpu=0; renderScores(); save();
+        els.youPick.textContent='–'; els.cpuPick.textContent='–';
+        setResult('draw','New match. Make a move!');
+      });
+      els.resetAll.addEventListener('click', ()=>{
+        localStorage.removeItem('rps-state');
+        state.you=0; state.cpu=0; state.target=5; els.targetSel.value='5'; renderScores();
+        els.youPick.textContent='–'; els.cpuPick.textContent='–';
+        setResult('draw','Cleared. Make a move!');
+      });
+
+      els.targetSel.addEventListener('change', ()=>{
+        state.target = parseInt(els.targetSel.value,10) || 5; renderScores(); save();
+      });
+      els.persist.addEventListener('change', ()=>{
+        state.persist = els.persist.checked; if(state.persist) save();
+      });
+
+      // Init
+      renderScores();
+      load();
+    })();
+  </script>
+</body>
+</html>
